@@ -104,4 +104,46 @@ const nba = defineCollection({
   }),
 });
 
-export const collections = { work, pokemon, nba };
+const experienceTech = z.object({
+  name: z.string(),
+  icon: z.string().optional(),
+});
+
+const experienceHighlight = z.object({
+  title: z.string(),
+  description: z.string().optional(),
+  url: z.string().url(),
+  kind: z.enum(['talk', 'press', 'launch', 'recognition']),
+  icon: z.string().optional(),
+});
+
+const experienceRole = z.object({
+  title: z.string(),
+  // One-line summary shown on the home page.
+  summary: z.string(),
+  icon: z.string().optional(),
+  repo: z.string().url().optional(),
+  tech: z.array(experienceTech).default([]),
+  accomplishments: z.array(z.string()).default([]),
+  highlights: z.array(experienceHighlight).default([]),
+});
+
+const experience = defineCollection({
+  loader: file('src/data/experience.yml', { parser: yamlParser }),
+  schema: ({ image }) =>
+    z.object({
+      company: z.string(),
+      location: z.string(),
+      period: z.string(),
+      // Short muted aside after the period, e.g. "Acquired by IBM".
+      note: z.string().optional(),
+      // Iconify glyph name, or `logo` for a raster brand tile under src/assets/logos.
+      icon: z.string().optional(),
+      logo: image().optional(),
+      // Sort key; lower comes first.
+      order: z.number().int(),
+      roles: z.array(experienceRole),
+    }),
+});
+
+export const collections = { work, pokemon, nba, experience };

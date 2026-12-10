@@ -1,0 +1,497 @@
+---
+import { Icon } from 'astro-icon/components';
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+
+type HighlightKind = 'talk' | 'press' | 'launch' | 'recognition';
+
+// Iconify glyph per highlight kind.
+const highlightIcon: Record<HighlightKind, string> = {
+  talk: 'simple-icons:youtube',
+  press: 'simple-icons:googlenews',
+  launch: 'simple-icons:rocket',
+  recognition: 'simple-icons:github',
+};
+
+const experience = (await getCollection('experience'))
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((e) => e.data);
+---
+
+<ol class="exp-list">
+  {
+    experience.map((job) => (
+      <li class="exp-job">
+        <header class="timeline-header">
+          {job.logo ? (
+            <Image
+              src={job.logo}
+              alt=""
+              width={96}
+              height={96}
+              format="webp"
+              class="company-logo company-logo-img"
+            />
+          ) : (
+            job.icon && (
+              <span class="company-logo" aria-hidden="true">
+                <Icon name={job.icon} />
+              </span>
+            )
+          )}
+          <div class="min-w-0">
+            <h3 class="font-display text-text text-lg font-semibold tracking-tight">
+              {job.company}
+            </h3>
+            <p class="text-text-muted text-xs">
+              {job.location} · {job.period}{job.note && ` · ${job.note}`}
+            </p>
+          </div>
+        </header>
+
+        <ol class="exp-roles">
+          {job.roles.map((role) => (
+            <li>
+              <details class="role">
+                <summary class="role-summary">
+                  {role.icon && (
+                    <span class="product-logo" aria-hidden="true">
+                      <Icon name={role.icon} />
+                    </span>
+                  )}
+                  <span class="role-text">
+                    <span class="role-title">{role.title}</span>
+                  </span>
+                  <span class="role-marker" aria-hidden="true">
+                    ▸
+                  </span>
+                </summary>
+
+                <div class="role-body">
+                  {role.repo && (
+                    <a
+                      href={role.repo}
+                      target="_blank"
+                      rel="noopener"
+                      class="repo-link"
+                      aria-label={`${role.title} GitHub repo`}
+                    >
+                      <Icon name="simple-icons:github" />
+                    </a>
+                  )}
+                  {role.tech.length > 0 && (
+                    <ul class="role-chips flex flex-wrap gap-2">
+                      {role.tech.map((t) => (
+                        <li class="skill-chip">
+                          {t.icon && (
+                            <span class="skill-icon" aria-hidden="true">
+                              <Icon name={t.icon} />
+                            </span>
+                          )}
+                          <span>{t.name}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p class="text-text-muted mt-3 text-sm leading-relaxed">{role.summary}</p>
+                  {role.accomplishments.length > 0 && (
+                    <ul class="mt-3 space-y-2">
+                      {role.accomplishments.map((b) => (
+                        <li class="bullet text-text-muted text-sm leading-relaxed">
+                          <span class="bullet-dot" aria-hidden="true" />
+                          <span>{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {role.highlights.length > 0 && (
+                    <div class="highlights">
+                      <p class="highlights-label">Highlights</p>
+                      <ul class="highlights-list">
+                        {role.highlights.map((h) => (
+                          <li>
+                            <a
+                              href={h.url}
+                              target="_blank"
+                              rel="noopener"
+                              class={`highlight-card highlight-${h.kind}`}
+                            >
+                              <span class="highlight-icon" aria-hidden="true">
+                                <Icon name={h.icon ?? highlightIcon[h.kind]} />
+                              </span>
+                              <div class="highlight-body">
+                                <p class="highlight-title">{h.title}</p>
+                                {h.description && <p class="highlight-desc">{h.description}</p>}
+                              </div>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </details>
+            </li>
+          ))}
+        </ol>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .exp-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .exp-roles {
+    list-style: none;
+    margin-top: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  /* --- Company header ------------------------------------------------- */
+  .timeline-header {
+    position: sticky;
+    top: 4rem; /* nav height (h-14) + breathing room */
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--bg) 92%, transparent),
+      color-mix(in oklab, var(--bg) 92%, transparent) 70%,
+      transparent 100%
+    );
+    backdrop-filter: blur(6px);
+  }
+  .company-logo {
+    display: inline-flex;
+    width: 2.5rem;
+    height: 2.5rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-2);
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .company-logo-img {
+    object-fit: cover;
+  }
+  .company-logo :global(svg) {
+    width: 70%;
+    height: 70%;
+  }
+
+  /* --- Role (details) ------------------------------------------------- */
+  .role {
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    transition:
+      border-color var(--duration) var(--ease-out),
+      box-shadow var(--duration) var(--ease-out);
+    interpolate-size: allow-keywords;
+  }
+  .role:hover,
+  .role[open] {
+    border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
+  }
+  .role:hover {
+    box-shadow: var(--shadow);
+  }
+  .role-summary {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.875rem 1.125rem;
+    cursor: pointer;
+    list-style: none;
+    border-radius: var(--radius);
+  }
+  .role-summary::-webkit-details-marker {
+    display: none;
+  }
+  .role-summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .role-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+    flex: 1;
+  }
+  .role-title {
+    font-family: var(--font-display, inherit);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  .role-marker {
+    flex-shrink: 0;
+    margin-top: 0.125rem;
+    width: 1rem;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 1rem;
+    line-height: 1.25rem;
+    text-align: center;
+    color: var(--text-body);
+    transition:
+      transform var(--duration) var(--ease-out),
+      color var(--duration) var(--ease-out);
+  }
+  .role[open] .role-marker {
+    transform: rotate(90deg);
+    color: var(--accent);
+  }
+  .role-body {
+    position: relative;
+    padding: 0 1.125rem 1rem;
+    min-width: 0;
+  }
+  .role-body > .repo-link {
+    position: absolute;
+    top: 0;
+    right: 1.125rem;
+  }
+  /* Keep chips clear of the repo icon in the top-right corner. */
+  .role-body > .role-chips {
+    padding-right: 2rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .role::details-content {
+      height: 0;
+      overflow: clip;
+      opacity: 0;
+      transition:
+        height 280ms var(--ease-out),
+        opacity 280ms var(--ease-out),
+        content-visibility 280ms allow-discrete;
+    }
+    .role[open]::details-content {
+      height: auto;
+      opacity: 1;
+    }
+  }
+
+  /* --- Bullet rows ---------------------------------------------------- */
+  .bullet {
+    display: grid;
+    grid-template-columns: 0.75rem 1fr;
+    gap: 0.625rem;
+    align-items: start;
+    padding: 0.125rem 0;
+    border-radius: var(--radius-sm);
+    transition: background-color var(--duration) var(--ease-out);
+  }
+  .bullet:hover {
+    background-color: color-mix(in oklab, var(--accent) 6%, transparent);
+  }
+  .bullet-dot {
+    margin-top: 0.55rem;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 999px;
+    background-color: var(--text-muted);
+    transition:
+      background-color var(--duration) var(--ease-out),
+      transform var(--duration) var(--ease-out);
+  }
+  .bullet:hover .bullet-dot {
+    background-color: var(--accent);
+    transform: scale(1.4);
+  }
+
+  /* --- Tech chips ----------------------------------------------------- */
+  .skill-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    padding: 0.25rem 0.75rem 0.25rem 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+    transition:
+      transform var(--duration) var(--ease-out),
+      border-color var(--duration) var(--ease-out),
+      color var(--duration) var(--ease-out),
+      background-color var(--duration) var(--ease-out);
+    cursor: default;
+  }
+  .skill-chip:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--accent) 55%, var(--border));
+    color: var(--text);
+    background-color: color-mix(in oklab, var(--accent) 10%, var(--surface));
+  }
+  .skill-icon {
+    display: inline-flex;
+    width: 0.95rem;
+    height: 0.95rem;
+    color: var(--text-muted);
+    transition: color var(--duration) var(--ease-out);
+  }
+  .skill-icon :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .skill-chip:hover .skill-icon {
+    color: var(--accent);
+  }
+
+  /* --- Product logos (multicolor brand SVGs: no `color`) -------------- */
+  .product-logo {
+    display: inline-flex;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    margin-top: 0.125rem;
+    transition: transform var(--duration) var(--ease-spring);
+  }
+  .product-logo :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .role:hover .product-logo {
+    transform: scale(1.15) rotate(-4deg);
+  }
+
+  /* --- Highlights ----------------------------------------------------- */
+  .highlights {
+    margin-top: 0.875rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed color-mix(in oklab, var(--border) 80%, transparent);
+  }
+  .highlights-label {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+  .highlights-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  @media (min-width: 640px) {
+    .highlights-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .highlight-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    height: 100%;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background-color: var(--surface-2);
+    padding: 0.75rem 0.875rem;
+    color: var(--text);
+    text-decoration: none;
+    position: relative;
+    transition:
+      transform var(--duration) var(--ease-out),
+      border-color var(--duration) var(--ease-out),
+      background-color var(--duration) var(--ease-out),
+      box-shadow var(--duration) var(--ease-out);
+  }
+  .highlight-card::after {
+    content: '↗';
+    position: absolute;
+    top: 0.5rem;
+    right: 0.625rem;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    transition:
+      transform var(--duration) var(--ease-out),
+      color var(--duration) var(--ease-out);
+  }
+  .highlight-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--accent) 55%, var(--border));
+    background-color: color-mix(in oklab, var(--accent) 8%, var(--surface));
+    box-shadow: var(--shadow);
+  }
+  .highlight-card:hover::after {
+    color: var(--accent);
+    transform: translate(2px, -2px);
+  }
+  .highlight-icon {
+    display: inline-flex;
+    width: 1.75rem;
+    height: 1.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    background-color: color-mix(in oklab, var(--accent) 12%, transparent);
+    color: var(--accent);
+    flex-shrink: 0;
+    padding: 0.3125rem;
+    margin-top: 0.0625rem;
+  }
+  .highlight-icon :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .highlight-body {
+    min-width: 0;
+    flex: 1;
+  }
+  .highlight-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text);
+    padding-right: 1rem; /* room for the arrow */
+    overflow-wrap: anywhere;
+  }
+  .highlight-desc {
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+  .highlight-card.highlight-recognition .highlight-icon {
+    color: var(--accent-2, var(--accent));
+    background-color: color-mix(in oklab, var(--accent-2, var(--accent)) 12%, transparent);
+  }
+
+  /* --- Repo link ------------------------------------------------------ */
+  .repo-link {
+    display: inline-flex;
+    width: 1.5rem;
+    height: 1.5rem;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    transition:
+      color var(--duration) var(--ease-out),
+      transform var(--duration) var(--ease-out);
+  }
+  .repo-link:hover {
+    color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .repo-link :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+</style>
