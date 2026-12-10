@@ -1,10 +1,11 @@
 ---
 import { Image } from 'astro:assets';
+import { Icon } from 'astro-icon/components';
 
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PathCard from '../components/PathCard.astro';
+import ExperienceList from '../components/ExperienceList.astro';
+import HeroBackground from '../components/HeroBackground.astro';
 import famPhoto from '../assets/fam.jpg';
-// import { Icon } from 'astro-icon/components'; // re-enable when highlights grid is uncommented
 
 // ─────────────────────────────────────────────
 // EDIT ME — all page copy lives here
@@ -18,57 +19,25 @@ const content = {
   subtitle: '// full stack engineer · dallas, tx',
   name: 'Mike Fortman',
   bio: [
-    '🧀 in Texas. Husband, Dad, and Full Stack engineer with a passion for frontend.',
-    'Fueled by a deep understanding of the customer and product, meaningful user reach, and precision and performance.',
-    'Currently building OpenRAG at IBM',
+    'Cheesehead in Texas. Husband, Dad, and Full Stack engineer with a passion for frontend.',
+    'Currently lead engineer on OpenRAG at IBM.',
   ],
 
-  // Education card
-  school: 'University of Wisconsin-Madison',
-  schoolSub: 'Madison, WI',
-  degrees: ['B.S. Computer Science', 'B.S. Computer Engineering'],
-
-  // Stack card (icon names come from simple-icons / astro-icon)
-  stack: [
-    { name: 'React', icon: 'simple-icons:react' },
-    { name: 'TypeScript', icon: 'simple-icons:typescript' },
-    { name: 'Next.js', icon: 'simple-icons:nextdotjs' },
-    { name: 'Python', icon: 'simple-icons:python' },
-    { name: 'Tailwind', icon: 'simple-icons:tailwindcss' },
-    { name: 'GraphQL', icon: 'simple-icons:graphql' },
-    { name: 'Docker', icon: 'simple-icons:docker' },
-    { name: 'Astro', icon: 'simple-icons:astro' },
+  // Education & certifications
+  education: [
+    {
+      title: 'University of Wisconsin–Madison',
+      detail: 'B.S. Computer Engineering & Computer Sciences (Double Major)',
+      year: 'May 2017',
+      icon: 'wisconsin',
+    },
+    {
+      title: 'AWS Certified Solutions Architect',
+      detail: 'Associate',
+      year: '',
+      icon: 'simple-icons:amazonwebservices',
+    },
   ],
-
-  // Currently card
-  currently: [
-    'Building in AI/open-source',
-    'Developer tools and DX',
-    'Dad to Eloise (Weezy)',
-    'Ranking NBA players',
-  ],
-
-  // Values card
-  values: [
-    'Ship fast iterate faster',
-    'Accessibility matters',
-    'Open source > closed',
-    'Best code = deleted code',
-  ],
-
-  // Work path card
-  work: {
-    title: 'Professional Journey',
-    desc: 'School, IBM, and everything stop in between.',
-    // tags:  ['Frontend', 'AI/ML', 'Design Systems'],
-  },
-
-  // Fun path card
-  fun: {
-    title: 'Off the Clock',
-    desc: 'My NBA Mount Rushmore, Favorite Pokemon, etc the real way to get to know me.',
-    // tags:  ['Sports', 'Games', 'Open Source'],
-  },
 };
 // ─────────────────────────────────────────────
 ---
@@ -76,8 +45,7 @@ const content = {
 <BaseLayout title={content.seoTitle} description={content.seoDescription}>
   {/* ── Hero ── */}
   <section class="hero-section">
-    <div class="hero-grid-bg" aria-hidden="true"></div>
-    <div class="hero-glow" aria-hidden="true"></div>
+    <HeroBackground />
     <div class="hero-inner max-w-4xl">
       <Image
         src={famPhoto}
@@ -101,84 +69,53 @@ const content = {
     </div>
   </section>
 
-  {/* ── Highlights Grid — commented out ── */}
-  {
-    /* <section class="highlights-section">
-    <div class="highlights-inner">
+  {/* ── Experience ── */}
+  <section class="home-section" aria-labelledby="experience-heading">
+    <h2 id="experience-heading" class="section-label">// experience</h2>
+    <ExperienceList />
+  </section>
 
-      <div class="highlights-row">
-        <div class="card card-cyan">
-          <p class="card-label label-cyan">// education</p>
-          <div class="edu-header">
-            <div class="edu-logo-wrap">
-              <span class="edu-logo-icon" aria-hidden="true"><Icon name="wisconsin" /></span>
-            </div>
-            <div>
-              <p class="edu-school">{content.school}</p>
-              <p class="edu-sub">{content.schoolSub}</p>
-            </div>
-          </div>
-          <p class="edu-degrees">
-            {content.degrees.map((d, i) => <>{d}{i < content.degrees.length - 1 && <br />}</>)}
-          </p>
-        </div>
+  {/* ── Education ── */}
+  <section class="home-section" aria-labelledby="education-heading">
+    <h2 id="education-heading" class="section-label">// education &amp; certifications</h2>
+    <ul class="edu-list">
+      {
+        content.education.map((e) => (
+          <li class="edu-row">
+            <span class="edu-logo" aria-hidden="true">
+              <Icon name={e.icon} />
+            </span>
+            <span class="edu-title">{e.title}</span>
+            <span class="edu-detail">{e.detail}</span>
+            {e.year && <span class="edu-year">{e.year}</span>}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
 
-        <div class="card card-cyan">
-          <p class="card-label label-cyan">// stack</p>
-          <div class="tags">
-            {content.stack.map((t) => (
-              <span class="tag tag-cyan">
-                <span class="tag-icon" aria-hidden="true"><Icon name={t.icon} /></span>
-                {t.name}
-              </span>
-            ))}
-          </div>
-        </div>
+  {/* ── Contact CTA ── */}
+  <section class="home-section">
+    <div class="cta-card">
+      <div>
+        <p class="font-display text-text text-lg font-semibold tracking-tight">
+          Currently open to good problems.
+        </p>
+        <p class="text-text-muted mt-1 text-sm">
+          Design systems, dev tooling, AI UX, anything with a real interaction layer.
+        </p>
       </div>
-
-      <div class="highlights-row">
-        <div class="card card-purple">
-          <p class="card-label label-purple">// currently</p>
-          <ul class="bullet-list">
-            {content.currently.map((item) => (
-              <li><span class="bullet-purple">▸</span> {item}</li>
-            ))}
-          </ul>
-        </div>
-
-        <div class="card card-purple">
-          <p class="card-label label-purple">// values</p>
-          <ul class="bullet-list">
-            {content.values.map((item) => (
-              <li><span class="bullet-purple">▸</span> {item}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-    </div>
-  </section> */
-  }
-
-  {/* ── Two Paths ── */}
-  <section class="paths-section">
-    <div class="paths-inner max-w-4xl">
-      <PathCard
-        href="/experience"
-        title={content.work.title}
-        desc={content.work.desc}
-        cta="cd ~/work →"
-        accent="cyan"
-      />
-      <PathCard
-        href="/fun"
-        title={content.fun.title}
-        desc={content.fun.desc}
-        cta="cd ~/fun →"
-        accent="purple"
-      />
+      <a href="/contact" class="btn-accent px-4 py-2 text-sm">
+        <span>Get in touch</span>
+        <span aria-hidden="true">→</span>
+      </a>
     </div>
   </section>
+
+  {/* ── Fun link ── */}
+  <p class="fun-link-wrap">
+    <a href="/fun" class="fun-link">cd ~/fun → Pokémon squad, NBA top 25</a>
+  </p>
 </BaseLayout>
 
 <style>
@@ -187,27 +124,6 @@ const content = {
     position: relative;
     padding: 72px 48px 64px;
     overflow: hidden;
-  }
-  .hero-grid-bg {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image:
-      linear-gradient(var(--accent-grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--accent-grid) 1px, transparent 1px);
-    background-size: 48px 48px;
-    z-index: 0;
-  }
-  .hero-glow {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 600px;
-    height: 400px;
-    background: radial-gradient(ellipse at top, var(--accent-glow), transparent);
-    pointer-events: none;
-    z-index: 0;
   }
   .hero-inner {
     position: relative;
@@ -264,160 +180,100 @@ const content = {
     margin: 0;
   }
 
-  /* ── Highlights Grid ── */
-  .highlights-section {
-    padding: 48px 48px 56px;
-  }
-  .highlights-inner {
+  /* ── Home sections ── */
+  .home-section {
     max-width: 56rem;
     margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+    padding: 0 48px 56px;
   }
-  .highlights-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-  }
-
-  /* ── Cards ── */
-  .card {
-    padding: 22px;
-    background: var(--surface);
-    border-radius: 12px;
-  }
-  .card-cyan {
-    border: 1px solid var(--accent-border);
-  }
-  .card-purple {
-    border: 1px solid var(--accent-2-border);
-  }
-
-  .card-label {
+  .section-label {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
-    margin: 0 0 10px;
-  }
-  .label-cyan {
+    font-size: 13px;
+    font-weight: 400;
     color: var(--accent);
-  }
-  .label-purple {
-    color: var(--accent-2);
-  }
-
-  /* Education */
-  .edu-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 8px;
-  }
-  .edu-logo-wrap {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    background: var(--surface-elevated);
-    border: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-  .edu-logo-icon {
-    display: inline-flex;
-    width: 24px;
-    height: 24px;
-  }
-  .edu-logo-icon :global(svg) {
-    width: 100%;
-    height: 100%;
-  }
-  .edu-school {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text-card);
-    margin: 0;
-  }
-  .edu-sub {
-    font-size: 11px;
-    color: var(--text-muted);
-    margin: 0;
-  }
-  .edu-degrees {
-    font-size: 12px;
-    color: var(--text-body);
-    line-height: 1.5;
-    margin: 0;
+    letter-spacing: 0.04em;
+    margin: 0 0 16px;
   }
 
-  /* Tags */
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-  .tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
-    padding: 4px 8px;
-    border-radius: 5px;
-  }
-  .tag-cyan {
-    background: var(--accent-glow);
-    border: 1px solid var(--accent-border);
-    color: var(--accent);
-  }
-  .tag-purple {
-    background: var(--accent-2-bg);
-    border: 1px solid var(--accent-2-border);
-    color: var(--accent-2);
-  }
-  .tag-icon {
-    display: inline-flex;
-    width: 11px;
-    height: 11px;
-    flex-shrink: 0;
-  }
-  .tag-icon :global(svg) {
-    width: 100%;
-    height: 100%;
-  }
-
-  /* Bullet lists */
-  .bullet-list {
+  /* ── Education ── */
+  .edu-list {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 0.75rem;
   }
-  .bullet-list li {
-    font-family:
-      system-ui,
-      -apple-system,
-      sans-serif;
-    font-size: 12px;
-    color: var(--text-body);
-    line-height: 1.7;
+  .edu-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
   }
-  .bullet-purple {
-    color: var(--accent-2);
+  .edu-logo {
+    display: inline-flex;
+    width: 2.5rem;
+    height: 2.5rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-2);
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .edu-logo :global(svg) {
+    width: 70%;
+    height: 70%;
+  }
+  .edu-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .edu-detail {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    min-width: 0;
+  }
+  .edu-year {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
   }
 
-  /* ── Two Paths ── */
-  .paths-section {
+  /* ── CTA ── */
+  .cta-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    padding: 1rem 1.125rem;
+  }
+
+  /* ── Fun link ── */
+  .fun-link-wrap {
+    max-width: 56rem;
+    margin: 0 auto;
     padding: 0 48px 64px;
   }
-  .paths-inner {
-    margin: 0 auto;
-    display: flex;
-    gap: 16px;
+  .fun-link {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color var(--duration) var(--ease-out);
   }
+  .fun-link:hover {
+    color: var(--accent);
+  }
+
   /* ── Mobile breakpoints ── */
   @media (max-width: 640px) {
     .hero-section {
@@ -435,19 +291,11 @@ const content = {
     .hero-name {
       font-size: 32px;
     }
-
-    .highlights-section {
-      padding: 32px 20px 40px;
+    .home-section {
+      padding: 32px 20px 24px;
     }
-    .highlights-row {
-      grid-template-columns: 1fr;
-    }
-
-    .paths-section {
+    .fun-link-wrap {
       padding: 0 20px 48px;
-    }
-    .paths-inner {
-      flex-direction: column;
     }
   }
 </style>

@@ -3,6 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # Daily rebuild so the hero's GitHub contribution graph stays current.
+  schedule:
+    - cron: '0 11 * * *'
   workflow_dispatch:
 
 permissions:

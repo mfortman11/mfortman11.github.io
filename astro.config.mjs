@@ -16,5 +16,6 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
   },
+  redirects: { '/experience': '/' },
   integrations: [mdx(), sitemap(), icon()],
 });

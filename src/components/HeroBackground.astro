@@ -1,0 +1,247 @@
+---
+// Live hero background: Mike's last-year GitHub contribution calendar drawn as
+// oversized squares (newest week on the right). A highlight sweeps across the
+// weeks; the cursor lifts nearby cells and labels the hovered day.
+//
+// Data is fetched at build time (src/lib/github.ts). If the fetch fails the
+// hero falls back to the old static grid — never synthetic data.
+//
+// Place inside a `position: relative; overflow: hidden` container.
+import { fetchContributions } from '../lib/github';
+
+const days = await fetchContributions('mfortman11');
+const json = JSON.stringify(days).replace(/</g, '\\u003c');
+---
+
+{
+  days.length > 0 ? (
+    <>
+      <canvas class="hero-bg-canvas" aria-hidden="true" />
+      <script is:inline type="application/json" id="hero-bg-data" set:html={json} />
+      <div class="hero-bg-fade" aria-hidden="true" />
+    </>
+  ) : (
+    <div class="hero-bg-grid" aria-hidden="true" />
+  )
+}
+
+<style>
+  .hero-bg-canvas,
+  .hero-bg-grid,
+  .hero-bg-fade {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .hero-bg-fade {
+    inset: auto 0 0 0;
+    height: 96px;
+    background: linear-gradient(transparent, var(--bg));
+  }
+  .hero-bg-grid {
+    background-image:
+      linear-gradient(var(--accent-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--accent-grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+</style>
+
+<script>
+  type Day = { date: string; level: number; count: number };
+  type RGB = [number, number, number];
+  type Cell = Day & { week: number; dow: number; lift: number };
+
+  // Resolve a CSS colour token to [r, g, b].
+  function token(name: string): RGB {
+    const probe = document.createElement('span');
+    probe.style.color = `var(${name})`;
+    document.body.appendChild(probe);
+    const m = getComputedStyle(probe).color.match(/[\d.]+/g) ?? ['0', '0', '0'];
+    probe.remove();
+    return [Number(m[0]), Number(m[1]), Number(m[2])];
+  }
+  const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  const mix = (a: RGB, b: RGB, t: number): RGB => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t,
+  ];
+  const fmtDate = (iso: string) =>
+    new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+
+  let teardown: (() => void) | null = null;
+
+  function boot() {
+    teardown?.();
+    const canvas = document.querySelector<HTMLCanvasElement>('.hero-bg-canvas');
+    const dataEl = document.getElementById('hero-bg-data');
+    const host = canvas?.parentElement;
+    if (!canvas || !dataEl || !host) return;
+    const g = canvas.getContext('2d');
+    if (!g) return;
+
+    const days: Day[] = JSON.parse(dataEl.textContent || '[]');
+    if (days.length === 0) return;
+    const startDow = new Date(`${days[0].date}T00:00:00`).getDay();
+    const cells: Cell[] = days.map((d, i) => ({
+      ...d,
+      week: Math.floor((i + startDow) / 7),
+      dow: (i + startDow) % 7,
+      lift: 0,
+    }));
+    const weeks = cells[cells.length - 1].week + 1;
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const colors = { a: token('--accent'), b: token('--accent-2') };
+    const mouse = { x: 0, y: 0, active: false };
+    let w = 0;
+    let h = 0;
+    let size = 0;
+    let ox = 0;
+    let oy = 0;
+    let firstWeek = 0;
+    let raf = 0;
+    let visible = true;
+
+    const layout = () => {
+      const r = host.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = r.width;
+      h = r.height;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      size = Math.max(26, Math.floor(h / 8.5));
+      const cols = Math.min(weeks, Math.ceil(w / size) + 1);
+      firstWeek = weeks - cols;
+      ox = w - cols * size; // newest week flush right
+      oy = (h - 7 * size) / 2;
+    };
+
+    const draw = (now: number) => {
+      g.clearRect(0, 0, w, h);
+      const sweepSpan = weeks - firstWeek + 12;
+      const play = reduce.matches ? -99 : (now * 0.004) % sweepSpan;
+      let hovered: Cell | null = null;
+      for (const cell of cells) {
+        if (cell.week < firstWeek) continue;
+        const col = cell.week - firstWeek;
+        const x = ox + col * size;
+        const y = oy + cell.dow * size;
+        let near = 0;
+        if (mouse.active) {
+          const d = Math.hypot(x + size / 2 - mouse.x, y + size / 2 - mouse.y);
+          near = Math.max(0, 1 - d / (size * 3));
+          if (mouse.x >= x && mouse.x < x + size && mouse.y >= y && mouse.y < y + size) {
+            hovered = cell;
+          }
+        }
+        const sweep = Math.max(0, 1 - Math.abs(play - col) / 3);
+        const target = Math.max(near, sweep * 0.6);
+        cell.lift = reduce.matches ? target : cell.lift + (target - cell.lift) * 0.12;
+        const lvl = cell.level / 4;
+        const base = cell.level === 0 ? 0.025 : 0.05 + lvl * 0.16;
+        const alpha = base + cell.lift * (0.08 + lvl * 0.3);
+        const pad = size * 0.12 - cell.lift * size * 0.05;
+        g.fillStyle = rgba(mix(colors.a, colors.b, cell.lift * (1 - lvl) * 0.8), alpha);
+        g.beginPath();
+        g.roundRect(x + pad, y + pad, size - pad * 2, size - pad * 2, size * 0.18);
+        g.fill();
+      }
+      if (hovered) {
+        const n = hovered.count;
+        // dow 0 = Sunday, 6 = Saturday.
+        const weekend = hovered.dow === 0 || hovered.dow === 6;
+        const what =
+          n === 0 && weekend
+            ? 'enjoying my weekend'
+            : `${n === 0 ? 'no' : n} contribution${n === 1 ? '' : 's'}`;
+        const label = `${fmtDate(hovered.date)} · ${what}`;
+        g.font = '12px "JetBrains Mono", monospace';
+        g.textBaseline = 'alphabetic';
+        const lw = g.measureText(label).width;
+        const lx = Math.max(
+          8,
+          Math.min(mouse.x + 14 + lw > w - 8 ? mouse.x - 14 - lw : mouse.x + 14, w - 8 - lw),
+        );
+        const ly = Math.min(h - 100, Math.max(16, mouse.y - 12));
+        g.fillStyle = rgba(colors.a, 0.9);
+        g.fillText(label, lx, ly);
+      }
+    };
+
+    const loop = (now: number) => {
+      if (visible && !document.hidden) draw(now);
+      raf = requestAnimationFrame(loop);
+    };
+    const start = () => {
+      cancelAnimationFrame(raf);
+      if (reduce.matches) draw(0);
+      else raf = requestAnimationFrame(loop);
+    };
+
+    const onMove = (e: PointerEvent) => {
+      const r = host.getBoundingClientRect();
+      mouse.x = e.clientX - r.left;
+      mouse.y = e.clientY - r.top;
+      mouse.active =
+        e.pointerType === 'mouse' &&
+        mouse.x >= 0 &&
+        mouse.x <= r.width &&
+        mouse.y >= 0 &&
+        mouse.y <= r.height;
+      if (reduce.matches) draw(0);
+    };
+    const onLeave = () => {
+      mouse.active = false;
+      if (reduce.matches) draw(0);
+    };
+    const onResize = () => {
+      layout();
+      if (reduce.matches) draw(0);
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      const was = visible;
+      visible = entry.isIntersecting;
+      if (visible && !was) start();
+      else if (!visible) cancelAnimationFrame(raf);
+    });
+    const themeWatch = new MutationObserver(() => {
+      colors.a = token('--accent');
+      colors.b = token('--accent-2');
+      if (reduce.matches) draw(0);
+    });
+
+    io.observe(host);
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    const ro = new ResizeObserver(onResize);
+    ro.observe(host);
+    window.addEventListener('pointermove', onMove);
+    document.documentElement.addEventListener('pointerleave', onLeave);
+    reduce.addEventListener('change', start);
+
+    layout();
+    start();
+
+    teardown = () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      themeWatch.disconnect();
+      ro.disconnect();
+      window.removeEventListener('pointermove', onMove);
+      document.documentElement.removeEventListener('pointerleave', onLeave);
+      reduce.removeEventListener('change', start);
+      teardown = null;
+    };
+  }
+
+  // ClientRouter: re-run on every page load; tear down when leaving home.
+  document.addEventListener('astro:page-load', boot);
+</script>
